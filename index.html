@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IHSG Monte Carlo Simulator</title>
+<style>
+:root{
+  --ink:#202b36;--muted:#687581;--navy:#173b57;--blue:#28658a;--blue-soft:#eaf1f5;
+  --line:#d9e0e5;--surface:#ffffff;--page:#f2f4f5;--green:#2e6b52;
+  --amber:#8b6427;--red:#a34747;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45}
+header{background:#fff;border-top:3px solid var(--navy);border-bottom:1px solid var(--line);color:var(--ink);padding:15px 24px}
+.header-row{display:flex;justify-content:space-between;align-items:center;gap:18px;max-width:1320px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:34px;height:34px;border:1px solid #bdcbd4;background:#f7f9fa;display:flex;align-items:center;justify-content:center;border-radius:4px;position:relative}
+.brand-icon:before,.brand-icon:after{content:"";position:absolute;left:8px;right:8px;height:3px;background:var(--blue)}
+.brand-icon:before{top:10px;box-shadow:0 6px 0 #7d9aab}
+.brand-icon:after{top:22px;right:14px;background:#7d9aab}
+.brand h1{font-size:16px;line-height:1.25;font-weight:700;letter-spacing:-.2px;margin:0;color:#1c2d3a}
+.brand p{font-size:11px;line-height:1.35;margin:3px 0 0;color:var(--muted)}
+.top-tag{font-size:10px;font-weight:700;letter-spacing:1px;color:#536575;white-space:nowrap;text-transform:uppercase}
+main{max-width:1320px;margin:25px auto;padding:0 24px 38px}
+.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:17px;padding-bottom:14px;border-bottom:1px solid #d5dde2}
+.intro h2{margin:0;color:#1d3445;font-size:23px;line-height:1.2;font-weight:700;letter-spacing:-.45px}
+.intro p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.status{font-size:11px;color:#526575;padding:5px 0 5px 12px;border-left:2px solid #9aaab5;white-space:nowrap}
+.grid{display:grid;grid-template-columns:286px minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 2px rgba(20,39,52,.035);padding:16px}
+.panel h3{font-size:13px;line-height:1.35;color:#243d4f;font-weight:700;margin:0 0 13px;padding-bottom:9px;border-bottom:1px solid #e6ebee}
+.field{margin-bottom:13px}
+.field label{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#3d4c58;margin-bottom:6px}
+.field small{color:#7a8790;font-weight:400;font-size:10px}
+.field input[type=number],.field input[type=text]{width:100%;padding:9px 10px;border:1px solid #cbd5dc;border-radius:4px;font:inherit;font-size:12px;color:var(--ink);outline:none;background:#fff}
+.field input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(40,101,138,.12)}
+.field input[type=range]{width:100%;accent-color:var(--blue);margin:4px 0}
+.filebox{background:#fafbfc;border:1px dashed #b8c5cd;border-radius:4px;padding:11px;text-align:left}
+.filebox input{display:block;width:100%;font-size:11px;color:#43525e}
+.filebox input::file-selector-button{border:1px solid #bdc9d0;border-radius:3px;background:#fff;color:#344a59;padding:6px 9px;margin-right:8px;font-size:11px;cursor:pointer}
+.filebox p{margin:8px 0 0;color:#75818a;font-size:10px;line-height:1.45}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:14px}
+.btn{border:1px solid transparent;border-radius:4px;padding:9px 10px;font-weight:700;font-size:11px;cursor:pointer;transition:background .15s,border-color .15s}
+.btn.primary{background:var(--navy);color:#fff}
+.btn.primary:hover{background:#245777}
+.btn.secondary{background:#f7f9fa;color:#344c5d;border-color:#cbd5dc}
+.btn.secondary:hover{background:#edf2f5}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.param-note{font-size:10px;line-height:1.55;color:#687681;background:#f6f8f9;border-left:2px solid #9eafb9;padding:9px 10px;margin-top:12px}
+.right{display:grid;gap:13px;min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.metric{background:#fff;border:1px solid var(--line);border-top:2px solid #8da4b2;border-radius:5px;padding:11px 13px;min-height:82px;box-shadow:0 1px 2px rgba(20,39,52,.025)}
+.metric .k{font-size:10px;color:#667580;margin-bottom:5px}
+.metric .v{font-size:20px;line-height:1.15;font-weight:700;color:#1e4057;letter-spacing:-.35px;font-variant-numeric:tabular-nums}
+.metric .sub{font-size:9px;color:#87929a;margin-top:5px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:13px;min-width:0}
+.chart-panel{min-width:0}
+.chart-panel h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.chart-sub{font-size:10px;color:#78848d;font-weight:400;white-space:nowrap}
+.chart-wrap{width:100%;height:254px;position:relative}
+.chart-wrap canvas{width:100%;height:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:13px;margin-top:7px;font-size:10px;color:#64717b}
+.legend span{display:flex;align-items:center;gap:5px}
+.swatch{width:17px;height:2px;display:inline-block}
+.matrix-wrap{overflow:auto}
+.matrix{border-collapse:collapse;width:100%;min-width:540px;font-size:9px}
+.matrix th{font-weight:700;color:#52616c;background:#f2f5f6;padding:6px 3px;border:1px solid #e2e8eb}
+.matrix td{min-width:27px;height:26px;text-align:center;border:1px solid #e6ecef;color:#173b57;font-variant-numeric:tabular-nums}
+.matrix td.zero{background:#fafbfc!important;color:#a3adb4}
+.matrix-caption{font-size:10px;color:#6f7b84;margin:-4px 0 10px;line-height:1.45}
+.data-table-wrap{max-height:190px;overflow:auto;border:1px solid #e3e8eb}
+.data-table{border-collapse:collapse;width:100%;font-size:10px}
+.data-table th,.data-table td{padding:7px 9px;border-bottom:1px solid #e8edef;text-align:left}
+.data-table th{position:sticky;top:0;background:#f2f5f6;color:#52616c;font-weight:700}
+.data-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.notice{padding:10px 11px;border-radius:3px;font-size:10px;line-height:1.55;margin-top:10px}
+.notice.info{background:#f3f6f8;color:#536572;border:1px solid #e0e7eb}
+.notice.warn{background:#fcf7ee;color:#795e30;border:1px solid #ebdfc8}
+.notice.good{background:#f1f7f3;color:#426451;border:1px solid #dce9e0}
+.hidden{display:none!important}
+.rate-box{font-size:10px;color:#687681;background:#f7f9fa;border:1px solid #e2e8eb;padding:9px 10px;border-radius:3px;line-height:1.55}
+.rate-box strong{color:#344d5e}
+.footnote{max-width:1320px;margin:0 auto;color:#77838b;font-size:10px;padding:13px 24px 24px;line-height:1.55;border-top:1px solid #dce2e6}
+@media(max-width:1050px){.grid{grid-template-columns:260px minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}}
+@media(max-width:700px){
+  header{padding:12px 15px}.header-row{align-items:center}.top-tag{font-size:9px;letter-spacing:.5px}
+  main{padding:0 12px 25px;margin-top:17px}.intro{display:block;padding-bottom:12px}.intro h2{font-size:21px}.status{display:inline-block;margin-top:9px}
+  .grid{grid-template-columns:1fr;gap:12px}.right{gap:11px}.panel{padding:13px}.metrics{gap:7px}.metric{padding:10px;min-height:77px}.metric .v{font-size:18px}
+  .chart-wrap{height:225px}.two-col{gap:11px}.chart-panel h3{align-items:flex-start}.chart-sub{font-size:9px}.actions{grid-template-columns:1fr 1fr}
+  .footnote{padding:12px 13px 20px;font-size:9px}
+}
+@media(max-width:390px){.top-tag{display:none}.actions{grid-template-columns:1fr}.metric .v{font-size:17px}.chart-sub{white-space:normal;text-align:right}}
+.formula-panel details{border:1px solid #e3e8eb;border-radius:4px;margin-bottom:8px;background:#fff}
+.formula-panel summary{cursor:pointer;padding:9px 12px;font-size:12px;font-weight:700;color:#243d4f;background:#f6f8f9;list-style:none}
+.formula-panel summary::-webkit-details-marker{display:none}
+.formula-panel summary:before{content:"▸";display:inline-block;width:14px;color:var(--blue)}
+.formula-panel details[open] summary:before{content:"▾"}
+.formula-panel .fbody{padding:10px 14px 12px;font-size:12px;line-height:1.6;color:#41505b}
+.formula-panel .eq{background:#f3f6f8;border-left:3px solid var(--blue);padding:9px 12px;margin:8px 0;font-family:"Cambria Math",Georgia,"Times New Roman",serif;font-size:14px;color:#173b57;overflow-x:auto;white-space:nowrap}
+.formula-panel .ex{background:#f1f7f3;border:1px solid #dce9e0;color:#426451;padding:8px 11px;border-radius:3px;font-size:11px;margin-top:8px}
+.formula-panel ul{margin:6px 0 0;padding-left:18px}
+.formula-panel li{margin-bottom:3px}
+</style>
+</head>
+<body>
+<header><div class="header-row"><div class="brand"><div class="brand-icon" aria-hidden="true"></div><div><h1>IHSG Monte Carlo Simulator</h1><p>Pemodelan Rantai Markov dan Simulasi Monte Carlo</p></div></div><div class="top-tag">PEMODELAN & SIMULASI</div></div></header>
+<main>
+  <div class="intro"><div><h2>Analisis dan Proyeksi IHSG</h2><p>Simulasi harga penutupan menggunakan Rantai Markov dan Monte Carlo.</p></div><div class="status" id="statusBadge">Belum ada dataset</div></div>
+  <div class="grid">
+    <aside class="panel">
+      <h3>Data dan Parameter Model</h3>
+      <div class="filebox"><input id="csvFile" type="file" accept=".csv,text/csv" /><p>Format CSV dengan kolom tanggal dan harga penutupan. Contoh header: <b>Date, Close</b> atau <b>Tanggal, Harga Penutupan</b>.</p></div>
+      <div class="field" style="margin-top:16px"><label for="states">Jumlah state <small>paper: 16</small></label><input id="states" type="number" min="2" max="64" value="16" /></div>
+      <div class="field"><label for="train">Data training <strong id="trainVal">80%</strong></label><input id="train" type="range" min="60" max="90" step="5" value="80" /></div>
+      <div class="field"><label for="horizon">Horizon prediksi (hari bursa)</label><input id="horizon" type="number" min="1" max="252" value="30" /></div>
+      <div class="field"><label for="iterations">Iterasi Monte Carlo (M)</label><input id="iterations" type="number" min="100" max="20000" step="100" value="1000" /></div>
+      <div class="field"><label for="seed">Random seed</label><input id="seed" type="number" min="0" max="9999999" value="42" /></div>
+      <div class="actions"><button class="btn primary" id="runBtn" disabled>Jalankan simulasi</button><button class="btn secondary" id="demoBtn">Muat data demo</button></div>
+      <button class="btn secondary" id="clearBtn" style="width:100%;margin-top:8px">Hapus data</button>
+      <div class="param-note"><b>Catatan parameter:</b> 16 state dan pembagian 80:20 mengikuti paper. Horizon, jumlah iterasi, dan random seed merupakan pengaturan prototype yang dapat diubah pengguna.</div>
+      <div id="fileNotice" class="notice info">Belum ada data. Gunakan CSV IHSG atau klik “Muat data demo” untuk mencoba dashboard dengan data sintetis ilustratif.</div>
+    </aside>
+    <section class="right">
+      <div class="metrics">
+        <div class="metric"><div class="k">Jumlah observasi</div><div class="v" id="obsMetric">—</div><div class="sub" id="rangeMetric">Menunggu data</div></div>
+        <div class="metric"><div class="k">Prediksi akhir horizon</div><div class="v" id="forecastMetric">—</div><div class="sub" id="forecastSub">Belum dihitung</div></div>
+        <div class="metric"><div class="k">RMSE validasi</div><div class="v" id="rmseMetric">—</div><div class="sub">Evaluasi walk-forward</div></div>
+        <div class="metric"><div class="k">MAPE validasi</div><div class="v" id="mapeMetric">—</div><div class="sub">Evaluasi walk-forward</div></div>
+      </div>
+      <div class="two-col">
+        <div class="panel chart-panel"><h3>Evaluasi Data Testing <span class="chart-sub">Walk-forward · 1 langkah</span></h3><div class="chart-wrap"><canvas id="validationChart"></canvas></div><div class="legend"><span><i class="swatch" style="background:#183b63"></i>Aktual</span><span><i class="swatch" style="background:#4b91df"></i>Prediksi Markov-MC</span></div></div>
+        <div class="panel chart-panel"><h3>Proyeksi IHSG <span class="chart-sub" id="futureHorizonLabel">30 hari</span></h3><div class="chart-wrap"><canvas id="futureChart"></canvas></div><div class="legend"><span><i class="swatch" style="background:#4b91df"></i>Rata-rata simulasi</span><span><i class="swatch" style="background:#a8c8ed"></i>Rentang MC 5–95%</span><span><i class="swatch" style="background:#a0aab6"></i>Lintasan sampel</span></div></div>
+      </div>
+      <div class="two-col">
+        <div class="panel"><h3>Matriks Probabilitas Transisi</h3><p class="matrix-caption">Baris = state saat ini · kolom = state berikutnya. Matriks proyeksi dihitung dari seluruh data.</p><div class="matrix-wrap" id="matrixWrap"><div class="notice info">Matriks akan muncul setelah simulasi dijalankan.</div></div></div>
+        <div class="panel"><h3>Ringkasan Hasil</h3><div id="summary" class="notice info">Unggah dataset untuk melihat ringkasan dan metrik evaluasi.</div><div class="rate-box" style="margin-top:12px"><strong>Rate of Return (informasi tambahan)</strong><br/>Rumus: Rₜ = ((Xₜ − Xₜ₋₁) / Xₜ₋₁) × 100%. Nilai ini hanya ditampilkan sebagai informasi perubahan harian dan <b>tidak digunakan sebagai input inti model Markov pada paper</b>.</div></div>
+      </div>
+      <div class="panel formula-panel"><h3>Rumus </h3>
+        <details open><summary>1. Pembentukan state (interval harga)</summary><div class="fbody">
+          Rentang harga dibagi menjadi <i>n</i> interval sama lebar. Setiap harga masuk ke tepat satu state.
+          <div class="eq">w = (X<sub>max</sub> − X<sub>min</sub>) / n</div>
+          <div class="eq">S(x) = min( n−1 , ⌊ (x − X<sub>min</sub>) / w ⌋ )</div>
+          <ul><li><b>w</b>: lebar tiap interval (poin indeks)</li><li><b>S(x)</b>: nomor state (0 sampai n−1) untuk harga x</li><li>Harga di luar rentang training dimasukkan ke state terluar.</li></ul>
+          <div class="ex" id="fx1">Contoh dengan data Anda akan muncul setelah simulasi dijalankan.</div></div></details>
+        <details><summary>2. Harga representatif tiap state</summary><div class="fbody">
+          Saat prediksi, setiap state diwakili oleh rata-rata harga historis yang pernah jatuh di state tersebut.
+          <div class="eq">μ<sub>k</sub> = (1 / N<sub>k</sub>) · Σ x<sub>i</sub> &nbsp;&nbsp; untuk semua x<sub>i</sub> dengan S(x<sub>i</sub>) = k</div>
+          <ul><li><b>N<sub>k</sub></b>: banyak hari yang berada di state k</li><li>Diperbarui bertahap (algoritma Welford) agar efisien.</li></ul></div></details>
+        <details><summary>3. Matriks probabilitas transisi</summary><div class="fbody">
+          Hitung berapa kali harga berpindah dari state <i>i</i> ke state <i>j</i> pada hari berikutnya, lalu normalisasi per baris.
+          <div class="eq">P<sub>ij</sub> = n<sub>ij</sub> / Σ<sub>j</sub> n<sub>ij</sub> &nbsp;&nbsp;&nbsp; dengan &nbsp; Σ<sub>j</sub> P<sub>ij</sub> = 1</div>
+          <ul><li><b>n<sub>ij</sub></b>: jumlah perpindahan dari i ke j</li><li>Sifat Markov: P(S<sub>t+1</sub> | S<sub>t</sub>, S<sub>t−1</sub>, …) = P(S<sub>t+1</sub> | S<sub>t</sub>). Besok hanya bergantung pada state hari ini.</li><li>Baris tanpa data diberi self-loop (P<sub>ii</sub> = 1).</li></ul>
+          <div class="ex" id="fx3">Contoh dengan data Anda akan muncul setelah simulasi dijalankan.</div></div></details>
+        <details><summary>4. Simulasi Monte Carlo</summary><div class="fbody">
+          Dari state hari terakhir, state berikutnya diundi sebanyak <i>M</i> kali menurut baris matriks transisi.
+          <div class="eq">pilih j pertama yang memenuhi &nbsp; Σ<sub>l≤j</sub> P<sub>il</sub> ≥ r , &nbsp; r ~ U(0,1)</div>
+          <div class="eq">X̂<sub>t+h</sub> = (1 / M) · Σ<sub>m=1..M</sub> μ<sub>S<sub>m,t+h</sub></sub></div>
+          <div class="eq">Rentang 5–95% = persentil ke-5 dan ke-95 dari M hasil simulasi pada hari t+h</div>
+          <ul><li><b>M</b>: jumlah iterasi Monte Carlo</li><li>Rentang ini adalah sebaran hasil simulasi, bukan interval kepercayaan statistik.</li></ul></div></details>
+        <details><summary>5. Metrik evaluasi (data testing)</summary><div class="fbody">
+          Dengan A<sub>t</sub> harga aktual, F<sub>t</sub> prediksi, dan N jumlah data testing:
+          <div class="eq">MAE = (1/N) Σ |A<sub>t</sub> − F<sub>t</sub>|</div>
+          <div class="eq">MSE = (1/N) Σ (A<sub>t</sub> − F<sub>t</sub>)²</div>
+          <div class="eq">RMSE = √MSE</div>
+          <div class="eq">MAPE = (100% / N) Σ |(A<sub>t</sub> − F<sub>t</sub>) / A<sub>t</sub>|</div>
+          <ul><li><b>Walk-forward</b>: prediksi hari t hanya memakai data sampai t−1, lalu harga aktual hari t dimasukkan ke model.</li><li>RMSE memberi bobot lebih pada kesalahan besar; MAPE menyatakan galat dalam persen.</li></ul>
+          <div class="ex" id="fx5">Contoh dengan data Anda akan muncul setelah simulasi dijalankan.</div></div></details>
+        <details><summary>6. Rate of Return (informasi tambahan)</summary><div class="fbody">
+          <div class="eq">R<sub>t</sub> = ( (X<sub>t</sub> − X<sub>t−1</sub>) / X<sub>t−1</sub> ) × 100%</div>
+          Hanya menunjukkan persentase perubahan harian, tidak dipakai sebagai input inti model Markov.</div></details>
+      </div>
+      <div class="panel"><h3>Pratinjau Dataset</h3><div class="data-table-wrap" id="preview"><div class="notice info">Belum ada data untuk ditampilkan.</div></div></div>
+    </section>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let records=[], dataIsDemo=false;
+const fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const fmt0=v=>Number.isFinite(v)?Math.round(v).toLocaleString('id-ID'):'—';
+function parseNum(value){let s=String(value??'').trim().replace(/[Rp$\s]/g,'');if(!s)return NaN;if(s.includes('.')&&s.includes(',')){if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');}else if(s.includes(',')){const p=s.split(',');s=(p[p.length-1].length<=2)?s.replace(',','.'):s.replace(/,/g,'');}return Number(s.replace(/[^0-9+\-.eE]/g,''));}
+function parseCSV(text){const first=(text.split(/\r?\n/).find(x=>x.trim())||'');const commas=(first.match(/,/g)||[]).length, semis=(first.match(/;/g)||[]).length, tabs=(first.match(/\t/g)||[]).length;const delim=semis>commas&&semis>=tabs?';':tabs>commas?'\t':',';let rows=[],row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(c===delim&&!quoted){row.push(field);field='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(x=>x.trim()))rows.push(row);row=[];field='';}else field+=c;}row.push(field);if(row.some(x=>x.trim()))rows.push(row);if(rows.length<2)throw Error('CSV harus memiliki header dan minimal satu baris data.');const headers=rows[0].map(x=>x.trim().toLowerCase().replace(/[ _-]+/g,''));const dateIdx=headers.findIndex(h=>['date','tanggal','datetime','time','waktu'].includes(h));let closeIdx=headers.findIndex(h=>['close','closingprice','hargapenutupan','closeprice'].includes(h));if(closeIdx<0)closeIdx=headers.findIndex(h=>h==='adjclose'||h==='adjustedclose');if(dateIdx<0||closeIdx<0)throw Error('Kolom tanggal dan harga penutupan tidak ditemukan. Gunakan header Date dan Close, atau Tanggal dan Harga Penutupan.');let out=[];for(let i=1;i<rows.length;i++){const r=rows[i],dateText=(r[dateIdx]||'').trim(),close=parseNum(r[closeIdx]);const date=new Date(dateText);if(dateText&&Number.isFinite(close)&&Number.isFinite(date.getTime()))out.push({date,close});}const map=new Map();out.forEach(x=>map.set(x.date.toISOString().slice(0,10),x));out=[...map.values()].sort((a,b)=>a.date-b.date);if(out.length<20)throw Error('Data valid kurang dari 20 baris. Unggah data yang lebih panjang agar pembagian state dan training/testing lebih layak.');return out;}
+function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;}}
+function buildModel(series,n){
+  const vals=series.map(x=>x.close),min=Math.min(...vals),max=Math.max(...vals);
+  if(!(max>min))throw Error('Harga minimum dan maksimum sama; interval tidak dapat dibentuk.');
+  const width=(max-min)/n;
+  // Batas state dipertahankan dari data training. State pertama dan terakhir
+  // juga menampung harga yang berada di luar rentang training.
+  const getState=x=>x<=min?0:(x>=max?n-1:Math.min(n-1,Math.floor((x-min)/width)));
+  const states=vals.map(getState);
+  const means=Array(n).fill(0),m2=Array(n).fill(0),sds=Array(n).fill(0),counts=Array(n).fill(0);
+  for(let i=0;i<vals.length;i++)addToBucket({means,m2,sds,counts},states[i],vals[i]);
+  const transitions=Array.from({length:n},()=>Array(n).fill(0));
+  for(let i=0;i<states.length-1;i++)transitions[states[i]][states[i+1]]++;
+  const probs=transitions.map((row,i)=>{const total=row.reduce((a,v)=>a+v,0);if(total===0){const r=Array(n).fill(0);r[i]=1;return r;}return row.map(v=>v/total);});
+  return{n,min,max,width,states,means,m2,sds,counts,transitions,probs,getState};
+}
+function addToBucket(model,state,value){
+  const nextCount=model.counts[state]+1;
+  const delta=value-model.means[state];
+  model.means[state]+=delta/nextCount;
+  const delta2=value-model.means[state];
+  model.m2[state]=(model.m2[state]||0)+delta*delta2;
+  model.counts[state]=nextCount;
+  model.sds[state]=Math.sqrt(Math.max(0,model.m2[state]/nextCount));
+}
+function updateWithObservation(model,fromState,observedPrice){
+  const nextState=model.getState(observedPrice);
+  model.transitions[fromState][nextState]++;
+  const row=model.transitions[fromState],total=row.reduce((a,v)=>a+v,0);
+  model.probs[fromState]=row.map(v=>v/total);
+  addToBucket(model,nextState,observedPrice);
+  model.states.push(nextState);
+  return nextState;
+}
+function sampleState(prob,rng){const r=rng();let sum=0;for(let i=0;i<prob.length;i++){sum+=prob[i];if(r<=sum||i===prob.length-1)return i;}return prob.length-1;}
+function simulateOneStep(model,startState,M,rng){
+  let total=0;
+  for(let m=0;m<M;m++){const next=sampleState(model.probs[startState],rng);total+=model.means[next];}
+  return total/M;
+}
+function walkForwardValidation(train,test,n,M,seed){
+  const model=buildModel(train,n),rng=mulberry32(seed),predictions=[];
+  let currentState=model.states[model.states.length-1],outsideRange=0;
+  for(const observation of test){
+    // Prediksi hanya memakai informasi sampai hari sebelumnya.
+    predictions.push(simulateOneStep(model,currentState,M,rng));
+    if(observation.close<model.min||observation.close>model.max)outsideRange++;
+    // Setelah prediksi dibuat, harga aktual hari ini boleh memperbarui model.
+    currentState=updateWithObservation(model,currentState,observation.close);
+  }
+  return{mean:predictions,model,outsideRange};
+}
+function quantile(values,q){
+  if(!values.length)return NaN;
+  const sorted=[...values].sort((a,b)=>a-b),pos=(sorted.length-1)*q,lo=Math.floor(pos),hi=Math.ceil(pos);
+  return sorted[lo]+(sorted[hi]-sorted[lo])*(pos-lo);
+}
+function simulate(model,startState,horizon,M,seed,keepPaths=16){
+  const rng=mulberry32(seed),samples=Array.from({length:horizon},()=>[]),paths=[];
+  for(let m=0;m<M;m++){
+    let s=startState;const path=[];
+    for(let t=0;t<horizon;t++){
+      s=sampleState(model.probs[s],rng);
+      const value=model.means[s];samples[t].push(value);
+      if(m<keepPaths)path.push(value);
+    }
+    if(m<keepPaths)paths.push(path);
+  }
+  return{
+    mean:samples.map(a=>a.reduce((sum,v)=>sum+v,0)/M),
+    low:samples.map(a=>quantile(a,.05)),
+    high:samples.map(a=>quantile(a,.95)),
+    paths
+  };
+}
+function metrics(actual,pred){let mae=0,mse=0,mape=0,count=0;for(let i=0;i<Math.min(actual.length,pred.length);i++){const e=actual[i]-pred[i];mae+=Math.abs(e);mse+=e*e;if(actual[i]!==0){mape+=Math.abs(e/actual[i]);count++;}}const n=Math.min(actual.length,pred.length);return{mae:mae/n,mse:mse/n,rmse:Math.sqrt(mse/n),mape:count?mape/count*100:NaN,n};}
+function drawChart(canvasId,series,labels={}){const canvas=$(canvasId),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=Math.max(1,rect.width*dpr);canvas.height=Math.max(1,rect.height*dpr);const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const w=rect.width,h=rect.height,p={l:52,r:14,t:15,b:30};ctx.clearRect(0,0,w,h);const all=series.flatMap(s=>s.data.filter(Number.isFinite));if(!all.length){ctx.fillStyle='#8796a8';ctx.font='12px sans-serif';ctx.fillText('Grafik akan tampil setelah simulasi dijalankan.',18,35);return;}let min=Math.min(...all),max=Math.max(...all);if(min===max){min-=1;max+=1;}const pad=(max-min)*.1;min-=pad;max+=pad;const x=i=>p.l+(w-p.l-p.r)*(i/Math.max(1,Math.max(...series.map(s=>s.data.length))-1));const y=v=>p.t+(h-p.t-p.b)*(1-(v-min)/(max-min));ctx.strokeStyle='#e8eef6';ctx.lineWidth=1;ctx.fillStyle='#718198';ctx.font='10px sans-serif';for(let k=0;k<=4;k++){const yy=p.t+(h-p.t-p.b)*k/4;ctx.beginPath();ctx.moveTo(p.l,yy);ctx.lineTo(w-p.r,yy);ctx.stroke();const val=max-(max-min)*k/4;ctx.fillText(val.toLocaleString('id-ID',{maximumFractionDigits:0}),4,yy+3);}ctx.strokeStyle='#b9c8d9';ctx.beginPath();ctx.moveTo(p.l,p.t);ctx.lineTo(p.l,h-p.b);ctx.lineTo(w-p.r,h-p.b);ctx.stroke();for(const s of series){if(s.data.length<1)continue;ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=s.width||2;ctx.setLineDash(s.dash||[]);let started=false;s.data.forEach((v,i)=>{if(!Number.isFinite(v))return;const xx=x(i),yy=y(v);if(!started){ctx.moveTo(xx,yy);started=true;}else ctx.lineTo(xx,yy);});ctx.stroke();ctx.setLineDash([]);}ctx.fillStyle='#718198';ctx.font='10px sans-serif';ctx.fillText(labels.left||'Harga IHSG',p.l,11);ctx.fillText(labels.start||'1',p.l,h-8);ctx.fillText(labels.end||String(Math.max(...series.map(s=>s.data.length))),w-p.r-28,h-8);}
+function renderMatrix(model){let html='<table class="matrix"><thead><tr><th>From / To</th>'+Array.from({length:model.n},(_,i)=>`<th>${i+1}</th>`).join('')+'</tr></thead><tbody>';for(let i=0;i<model.n;i++){html+=`<tr><th>${i+1}</th>`;for(let j=0;j<model.n;j++){const v=model.probs[i][j],alpha=.08+v*.72;html+=`<td class="${v===0?'zero':''}" style="background:${v===0?'#f3f6fa':`rgba(52,120,200,${alpha})`};color:${v>.52?'#fff':'#173a60'}">${(v*100).toFixed(0)}%</td>`;}html+='</tr>';}html+='</tbody></table>';$("matrixWrap").innerHTML=html;}
+function renderPreview(data){const shown=data.slice(0,8);let html='<table class="data-table"><thead><tr><th>Tanggal</th><th>Closing Price</th></tr></thead><tbody>';for(const x of shown)html+=`<tr><td>${x.date.toLocaleDateString('id-ID')}</td><td>${fmt(x.close,2)}</td></tr>`;html+='</tbody></table>';$("preview").innerHTML=html;}
+function setStatus(text){$('statusBadge').textContent=text;}
+function resetOutputs(){['obsMetric','rangeMetric','forecastMetric','forecastSub','rmseMetric','mapeMetric'].forEach(id=>$(id).textContent='—');$('matrixWrap').innerHTML='<div class="notice info">Matriks akan muncul setelah simulasi dijalankan.</div>';$('summary').className='notice info';$('summary').textContent='Unggah dataset untuk melihat ringkasan dan metrik evaluasi.';drawChart('validationChart',[]);drawChart('futureChart',[]);}
+function updateData(data,demo=false,name='Dataset CSV'){records=data;dataIsDemo=demo;$('runBtn').disabled=false;resetOutputs();const start=data[0].date.toLocaleDateString('id-ID'),end=data[data.length-1].date.toLocaleDateString('id-ID');$('obsMetric').textContent=fmt0(data.length);$('rangeMetric').textContent=`${start} – ${end}`;renderPreview(data);setStatus(demo?'Data demo ilustratif':`Data siap · ${data.length} baris`);$('fileNotice').className=demo?'notice warn':'notice good';$('fileNotice').innerHTML=demo?'<b>Mode DEMO:</b> data sintetis hanya untuk mencoba dashboard, bukan data IHSG aktual. Ganti dengan CSV asli sebelum menyajikan hasil.':`<b>${name}</b> berhasil dibaca. Pastikan kolom harga merupakan closing price IHSG.`;}
+function run(){try{
+  if(!records.length)throw Error('Unggah dataset terlebih dahulu.');
+  const n=Number($('states').value),trainPct=Number($('train').value),horizon=Number($('horizon').value),M=Number($('iterations').value),seed=Number($('seed').value);
+  if(!Number.isInteger(n)||n<2||n>64)throw Error('Jumlah state harus antara 2 sampai 64.');
+  if(!Number.isInteger(horizon)||horizon<1||horizon>252)throw Error('Horizon harus antara 1 sampai 252 hari bursa.');
+  if(!Number.isInteger(M)||M<100||M>20000)throw Error('Iterasi harus antara 100 sampai 20.000.');
+  const split=Math.floor(records.length*trainPct/100);
+  if(split<Math.max(n,10)||records.length-split<5)throw Error('Data terlalu sedikit untuk jumlah state dan pembagian training/testing ini. Tambahkan data atau kurangi jumlah state/persentase training.');
+  const train=records.slice(0,split),test=records.slice(split),actual=test.map(x=>x.close);
+  const validation=walkForwardValidation(train,test,n,M,seed),ev=metrics(actual,validation.mean);
+  // Model proyeksi masa depan diestimasi ulang menggunakan seluruh data historis.
+  const fullModel=buildModel(records,n),futureStart=fullModel.states[fullModel.states.length-1];
+  const future=simulate(fullModel,futureStart,horizon,M,seed+1,20);
+  const lastForecast=future.mean[future.mean.length-1];
+  $('forecastMetric').textContent=fmt0(lastForecast);
+  $('forecastSub').textContent=`Rata-rata simulasi pada hari ke-${horizon}`;
+  $('rmseMetric').textContent=fmt(ev.rmse,2);$('mapeMetric').textContent=fmt(ev.mape,2)+'%';
+  $('futureHorizonLabel').textContent=`${horizon} hari bursa`;
+  const valDates=test.map(x=>x.date.toLocaleDateString('id-ID'));
+  drawChart('validationChart',[{data:actual,color:'#183b63',width:2},{data:validation.mean,color:'#4b91df',width:2}],{left:'Harga penutupan',start:valDates[0]||'Testing',end:valDates[valDates.length-1]||'akhir testing'});
+  const hist=records.slice(-Math.min(40,records.length)).map(x=>x.close),offset=hist.length-1;
+  const futureSeries=[{data:hist.concat(Array(horizon).fill(NaN)),color:'#183b63',width:2}];
+  for(const p of future.paths.slice(0,12))futureSeries.push({data:Array(offset).fill(NaN).concat([hist[hist.length-1]],p),color:'rgba(142,158,178,.65)',width:1});
+  futureSeries.push({data:Array(offset).fill(NaN).concat([hist[hist.length-1]],future.mean),color:'#4b91df',width:2.8});
+  futureSeries.push({data:Array(offset).fill(NaN).concat([hist[hist.length-1]],future.high),color:'#9dbde3',width:1.3,dash:[5,4]});
+  futureSeries.push({data:Array(offset).fill(NaN).concat([hist[hist.length-1]],future.low),color:'#9dbde3',width:1.3,dash:[5,4]});
+  drawChart('futureChart',futureSeries,{left:'Harga penutupan',start:'Historis',end:`+${horizon} hari`});
+  renderMatrix(fullModel);
+  // Contoh angka pada panel rumus
+  {const m=validation.model,k0=m.getState(records[records.length-1].close);
+   const rowSum=fullModel.transitions[k0].reduce((a,v)=>a+v,0);
+   const best=fullModel.probs[k0].reduce((b,v,j,a)=>v>a[b]?j:b,0);
+   $('fx1').innerHTML=`<b>Data Anda (training):</b> X<sub>min</sub> = ${fmt(m.min)}, X<sub>max</sub> = ${fmt(m.max)}, n = ${n} → w = (${fmt(m.max)} − ${fmt(m.min)}) / ${n} = <b>${fmt(m.width,4)}</b>. Harga terakhir ${fmt(records[records.length-1].close)} berada di <b>state ${k0+1}</b> pada model penuh.`;
+   $('fx3').innerHTML=`<b>Data Anda:</b> dari state ${k0+1} tercatat ${fmt0(rowSum)} perpindahan. Tujuan paling mungkin adalah state ${best+1} dengan P = ${fmt(fullModel.probs[k0][best]*100,1)}% (n<sub>ij</sub> = ${fmt0(fullModel.transitions[k0][best])} dari ${fmt0(rowSum)}).`;
+   $('fx5').innerHTML=`<b>Data Anda:</b> N = ${ev.n}, MAE = ${fmt(ev.mae)}, RMSE = ${fmt(ev.rmse)}, MAPE = ${fmt(ev.mape)}%.`;}
+  const last=records[records.length-1].close,prev=records[records.length-2].close,rate=(last-prev)/prev*100;
+  const emptyStates=fullModel.counts.filter(x=>x===0).length,emptyRows=fullModel.probs.filter((r,i)=>fullModel.transitions[i].every(v=>v===0)).length;
+  let notes=`<b>Data:</b> ${records.length} observasi; training ${train.length} (${trainPct}%) dan testing ${test.length} (${100-trainPct}%).<br><b>State:</b> ${n}; lebar interval training ${fmt(validation.model.width,4)} poin.<br><b>Evaluasi walk-forward:</b> MAE ${fmt(ev.mae)} · MSE ${fmt(ev.mse)} · RMSE ${fmt(ev.rmse)} · MAPE ${fmt(ev.mape)}%.<br><b>Catatan perbandingan:</b> metrik ini tidak langsung sebanding dengan versi lama karena sekarang setiap prediksi hanya satu hari ke depan dan model diperbarui setelah harga aktual hari tersebut tersedia.<br><b>Penanganan batas:</b> ${validation.outsideRange} dari ${test.length} data testing berada di luar rentang harga training dan dipetakan ke state terluar. Rata-rata state diperbarui setelah harga aktual tiap hari tersedia.<br><b>Proyeksi:</b> matriks transisi dihitung ulang menggunakan seluruh data historis. Rentang grafik menunjukkan persentil Monte Carlo ke-5 sampai ke-95, bukan batas kepercayaan statistik.<br><b>Rate of Return terakhir:</b> ${fmt(rate,3)}% (informasi tambahan, tidak menjadi fitur inti model).`;
+  if(dataIsDemo)notes+='<br><b>PERINGATAN:</b> seluruh hasil berasal dari data sintetis ilustratif, bukan hasil IHSG aktual.';
+  if(emptyStates||emptyRows)notes+=`<br><b>Catatan teknis:</b> ${emptyStates} state tidak memiliki observasi; ${emptyRows} baris transisi tanpa perpindahan diberi self-loop agar probabilitas tetap berjumlah 1.`;
+  $('summary').className='notice '+(dataIsDemo?'warn':(emptyStates||emptyRows?'warn':'good'));
+  $('summary').innerHTML=notes;
+  setStatus(dataIsDemo?'Simulasi demo selesai':'Simulasi berhasil');
+}catch(e){$('fileNotice').className='notice warn';$('fileNotice').textContent=e.message;}}
+$('csvFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const text=await file.text();const data=parseCSV(text);updateData(data,false,file.name);}catch(err){$('fileNotice').className='notice warn';$('fileNotice').textContent=err.message;}});
+$('train').addEventListener('input',e=>$('trainVal').textContent=e.target.value+'%');$('runBtn').addEventListener('click',run);
+$('demoBtn').addEventListener('click',()=>{const demo=[],rng=mulberry32(2026);let v=6900;const start=new Date('2025-01-02T00:00:00');for(let i=0;i<260;i++){const d=new Date(start);d.setDate(d.getDate()+i+Math.floor(i/5)*2);if(d.getDay()===0||d.getDay()===6)continue;const drift=.00025,cycle=Math.sin(i/13)*.002,shock=(rng()-.49)*.012;v=Math.max(4500,v*(1+drift+cycle+shock));demo.push({date:d,close:v});}updateData(demo,true,'Data demo sintetis');});
+$('clearBtn').addEventListener('click',()=>{records=[];dataIsDemo=false;$('csvFile').value='';$('runBtn').disabled=true;$('fileNotice').className='notice info';$('fileNotice').textContent='Belum ada data. Gunakan CSV IHSG atau klik “Muat data demo” untuk mencoba dashboard dengan data sintetis ilustratif.';setStatus('Belum ada dataset');$('preview').innerHTML='<div class="notice info">Belum ada data untuk ditampilkan.</div>';resetOutputs();});
+window.addEventListener('resize',()=>{if(!records.length){drawChart('validationChart',[]);drawChart('futureChart',[]);}});
+resetOutputs();
+// Saat dashboard di-host (misalnya GitHub Pages), dataset contoh dimuat otomatis.
+// Jika dibuka sebagai file lokal dan fetch tidak diizinkan browser, pengguna tetap
+// dapat memilih CSV secara manual melalui tombol Choose File.
+(async function loadBundledDataset(){
+  try {
+    const response = await fetch('./IHSG_2010-2017.csv');
+    if (!response.ok) throw new Error('Dataset bawaan belum tersedia.');
+    const csvText = await response.text();
+    const data = parseCSV(csvText);
+    updateData(data, false, 'IHSG_2010-2017.csv');
+    $('fileNotice').innerHTML = '<b>Dataset IHSG siap.</b> Data 2010–2017 dimuat otomatis. Klik “Jalankan simulasi” untuk melihat hasil, atau unggah CSV lain.';
+  } catch (error) {
+    // Mode lokal: tetap gunakan input Choose File seperti biasa.
+  }
+})();
+</script>
+</body>
+</html>
